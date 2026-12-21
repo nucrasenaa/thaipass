@@ -5,6 +5,7 @@ import {
 import type { CreditHistory } from "@thaipass/core/aipass/history";
 
 export interface ProxyHealth {
+  envCookie?: boolean;
   models: number;
   ok: boolean;
   origin: string;
@@ -52,9 +53,10 @@ export interface ChatMessage {
 }
 
 export const SESSION_TOKEN_NAME = "__Secure-ai_passport_auth.session_token";
+export const ENV_SESSION_SENTINEL = "env";
 
 export const hasSessionToken = (raw: string): boolean =>
-  raw.includes(SESSION_TOKEN_NAME);
+  raw === ENV_SESSION_SENTINEL || raw.includes(SESSION_TOKEN_NAME);
 
 const TRAILING_SLASHES = /\/+$/u;
 const COOKIE_PREFIX = /^cookie:\s*/iu;

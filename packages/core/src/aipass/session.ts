@@ -60,21 +60,38 @@ const resolve = (value: string): CookieLookup => {
 /** A credential handed over directly, as the CLI reads it from the environment or a file. */
 export const cookieFromValue = (value: string): CookieLookup => resolve(value);
 
+const envCookieFallback = (): CookieLookup | null => {
+  const raw = process.env.AIPASS_COOKIE?.trim();
+  if (!raw) {
+    return null;
+  }
+  const lookup = resolve(raw);
+  return lookup.ok ? lookup : null;
+};
+
 /** A client sends the credential as a bearer token or, from an Anthropic client, in `x-api-key`. */
 export const cookieFromRequest = (request: Request): CookieLookup => {
   const apiKey = request.headers.get("x-api-key");
   if (apiKey) {
-    return resolve(apiKey);
+    const resolved = resolve(apiKey);
+    if (resolved.ok) {
+      return resolved;
+    }
+    return envCookieFallback() ?? resolved;
   }
   const header = request.headers.get("authorization");
   if (!header) {
-    return { ok: false, reason: NO_HEADER };
+    return envCookieFallback() ?? { ok: false, reason: NO_HEADER };
   }
   const [scheme = "", ...rest] = header.split(" ");
   if (scheme.toLowerCase() !== "bearer") {
-    return { ok: false, reason: NOT_BEARER };
+    return envCookieFallback() ?? { ok: false, reason: NOT_BEARER };
   }
-  return resolve(rest.join(" "));
+  const resolved = resolve(rest.join(" "));
+  if (resolved.ok) {
+    return resolved;
+  }
+  return envCookieFallback() ?? resolved;
 };
 
 const CLIENT_ID_LENGTH = 16;

@@ -1,0 +1,32 @@
+FROM oven/bun:1-slim
+
+WORKDIR /app
+
+COPY package.json bun.lock bunfig.toml tsconfig.base.json turbo.json ./
+COPY apps/proxy/package.json apps/proxy/package.json
+COPY apps/dashboard/package.json apps/dashboard/package.json
+COPY packages/core/package.json packages/core/package.json
+COPY packages/internationalization/package.json packages/internationalization/package.json
+COPY packages/thaipass/package.json packages/thaipass/package.json
+
+RUN bun install --frozen-lockfile
+
+COPY packages/core packages/core
+COPY packages/internationalization packages/internationalization
+COPY apps/dashboard apps/dashboard
+
+ARG NEXT_PUBLIC_PROXY_URL=http://127.0.0.1:3001
+ARG NEXT_PUBLIC_WEB_URL=http://127.0.0.1:3000
+ENV NEXT_PUBLIC_PROXY_URL=${NEXT_PUBLIC_PROXY_URL}
+ENV NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL}
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN bun run --cwd apps/dashboard build
+
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+
+EXPOSE 3000
+
+CMD ["bun", "run", "--cwd", "apps/dashboard", "start", "--", "-H", "0.0.0.0", "-p", "3000"]

@@ -1,0 +1,50 @@
+services:
+  browserless:
+    image: ghcr.io/browserless/chromium:latest
+    container_name: thaipass-browserless
+    restart: unless-stopped
+    shm_size: "1gb"
+    environment:
+      - CONCURRENT=5
+      - TIMEOUT=120000
+
+  thaipass-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: thaipass-proxy:local
+    container_name: thaipass-proxy
+    restart: unless-stopped
+    depends_on:
+      - browserless
+    ports:
+      - "127.0.0.1:18301:3001"
+    environment:
+      - AIPASS_HOST=0.0.0.0
+      - AIPASS_PORT=3001
+      - AIPASS_ORIGIN=https://de.aipass.net
+      - AIPASS_CORS_ORIGIN=http://127.0.0.1:18300,http://localhost:18300
+      - NEXT_PUBLIC_PROXY_URL=http://127.0.0.1:18301
+      - NEXT_PUBLIC_WEB_URL=http://127.0.0.1:18300
+      - THAIPASS_BROWSER_WS=ws://browserless:3000
+      - THAIPASS_WORKSPACE_CID=${THAIPASS_WORKSPACE_CID:-}
+      - AIPASS_COOKIE=${AIPASS_COOKIE:-}
+      - THAIPASS_TOKEN_KEY=${THAIPASS_TOKEN_KEY:-}
+
+  thaipass-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+      args:
+        NEXT_PUBLIC_PROXY_URL: http://127.0.0.1:18301
+        NEXT_PUBLIC_WEB_URL: http://127.0.0.1:18300
+    image: thaipass-dashboard:local
+    container_name: thaipass-dashboard
+    restart: unless-stopped
+    depends_on:
+      - thaipass-proxy
+    ports:
+      - "127.0.0.1:18300:3000"
+    environment:
+      - NEXT_PUBLIC_PROXY_URL=http://127.0.0.1:18301
+      - NEXT_PUBLIC_WEB_URL=http://127.0.0.1:18300

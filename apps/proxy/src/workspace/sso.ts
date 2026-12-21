@@ -7,7 +7,7 @@ export interface WorkspaceSession {
 }
 
 export const WORKSPACE_ORIGIN = "https://vertexaisearch.cloud.google";
-export const CONFIG_ID = "3c0d3b0e-1de2-4577-bcea-16b67f1f289e";
+export const CONFIG_ID = process.env.THAIPASS_WORKSPACE_CID || "3c0d3b0e-1de2-4577-bcea-16b67f1f289e";
 
 const SESSION_COOKIE = "__Secure-ai_passport_auth.session_token";
 const SSO_URL = `https://auth.cloud.google/signin/locations/global/workforcePools/aip-prd-citizens/providers/aipass?continueUrl=${encodeURIComponent(`${WORKSPACE_ORIGIN}/us/home/cid/${CONFIG_ID}`)}`;

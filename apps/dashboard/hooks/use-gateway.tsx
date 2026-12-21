@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { useConnection } from "@/hooks/use-connection";
+import { setProxyEnvCookie, useConnection } from "@/hooks/use-connection";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { usePolling, useResource } from "@/hooks/use-resource";
 import type { Resource } from "@/hooks/use-resource";
@@ -43,6 +43,11 @@ export const GatewayProvider = ({
   const health = useResource(hydrated ? proxyUrl : null, (signal) =>
     fetchHealth(proxyUrl, signal)
   );
+  useEffect(() => {
+    if (health.data) {
+      setProxyEnvCookie(health.data.envCookie === true);
+    }
+  }, [health.data]);
   const credits = useResource(sessionKey, (signal) =>
     fetchCredits(proxyUrl, cookie, signal)
   );

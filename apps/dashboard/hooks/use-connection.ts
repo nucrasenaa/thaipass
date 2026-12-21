@@ -4,10 +4,36 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import { env } from "@/env";
 import { readLocal, subscribeLocal, writeLocal } from "@/lib/local-store";
-import { normalizeCookie, normalizeProxyUrl } from "@/lib/proxy";
+import {
+  ENV_SESSION_SENTINEL,
+  normalizeCookie,
+  normalizeProxyUrl,
+} from "@/lib/proxy";
 
 const PROXY_URL_KEY = "thaipass:proxy-url";
 const COOKIE_KEY = "thaipass:cookie";
+
+let proxyEnvCookie = false;
+const envListeners = new Set<() => void>();
+
+export const setProxyEnvCookie = (next: boolean): void => {
+  if (proxyEnvCookie === next) {
+    return;
+  }
+  proxyEnvCookie = next;
+  for (const listener of envListeners) {
+    listener();
+  }
+};
+
+const subscribeCookie = (listener: () => void): (() => void) => {
+  const unsubLocal = subscribeLocal(listener);
+  envListeners.add(listener);
+  return () => {
+    unsubLocal();
+    envListeners.delete(listener);
+  };
+};
 
 export const DEFAULT_PROXY_URL = env.NEXT_PUBLIC_PROXY_URL;
 
@@ -34,7 +60,8 @@ const readProxyUrl = (): string =>
     : (readLocal(PROXY_URL_KEY) ?? DEFAULT_PROXY_URL);
 const serverProxyUrl = (): string => DEFAULT_PROXY_URL;
 
-const readCookie = (): string => readLocal(COOKIE_KEY) ?? "";
+const readCookie = (): string =>
+  readLocal(COOKIE_KEY) || (proxyEnvCookie ? ENV_SESSION_SENTINEL : "");
 const serverCookie = (): string => "";
 
 export const useConnection = (): Connection => {
@@ -43,7 +70,7 @@ export const useConnection = (): Connection => {
     readProxyUrl,
     serverProxyUrl
   );
-  const cookie = useSyncExternalStore(subscribeLocal, readCookie, serverCookie);
+  const cookie = useSyncExternalStore(subscribeCookie, readCookie, serverCookie);
 
   const setProxyUrl = useCallback((next: string) => {
     if (PROXY_LOCKED) {

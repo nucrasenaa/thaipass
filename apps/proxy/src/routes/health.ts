@@ -5,6 +5,7 @@ import { Elysia } from "elysia";
 import { z } from "zod";
 
 export const healthSchema = z.object({
+  envCookie: z.boolean(),
   models: z.number().int(),
   ok: z.boolean(),
   origin: z.string(),
@@ -27,6 +28,9 @@ export const healthRoutes = new Elysia().model({ Health: healthSchema }).get(
     response: "Health",
   },
   (): Health => ({
+    envCookie: Boolean(
+      process.env.AIPASS_COOKIE?.includes("__Secure-ai_passport_auth.session_token")
+    ),
     models: CHAT_MODELS.length,
     ok: true,
     origin: config.origin,
